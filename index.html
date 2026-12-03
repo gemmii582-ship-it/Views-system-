@@ -32,8 +32,8 @@ th{color:var(--m);font-weight:600;font-size:13px}tr[data-go],tr[data-edit]{curso
 tfoot td{font-weight:700}
 .bar{height:6px;background:var(--b);border-radius:4px;margin-top:6px}.bar i{display:block;height:100%;background:var(--p);border-radius:4px}
 button,input,select,textarea{font:inherit}
-button.pri,.add{background:var(--p);color:#fff;border:0;border-radius:10px;padding:8px 16px}
-button.dan{background:var(--bad);color:#fff;border:0;border-radius:10px;padding:8px 16px}
+button.pri,.add{font-size:13px;background:var(--p);color:#fff;border:0;border-radius:10px;padding:8px 16px}
+button.dan{font-size:13px;background:var(--bad);color:#fff;border:0;border-radius:10px;padding:8px 16px}
 .bar2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button{border:1px solid var(--b);background:var(--c);color:var(--t);border-radius:10px;padding:6px 12px}.tabs .on{background:var(--p);color:#fff}
@@ -85,6 +85,7 @@ function close(){$('#m').style.display='none'}
 
 function table(cols,rows,attr,foot){return`<div class="tw"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr ${attr(r)}>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="mu2">لا توجد بيانات</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:''}</table></div>`}
 const eAttr=c=>r=>ed()?`data-edit="${c}:${r.id}"`:'';
+const act=c=>['',r=>ed()?`<span style="display:flex;gap:6px"><button class="add" data-edit="${c}:${r.id}">تعديل</button><button class="dan" data-del="${c}:${r.id}">حذف</button></span>`:''];
 const addBtn=(c,pre='')=>ed()?`<button class="add" data-add="${c}" data-pre='${pre}'>+ إضافة ${S[c].t}</button>`:'';
 
 function form(c,id,pre={}){const s=S[c],r=id?db[c].find(x=>x.id===id):pre,today=new Date().toISOString().slice(0,10);
@@ -124,18 +125,18 @@ V.clients=()=>{
 if(st.a){const c=db.clients.find(x=>x.id===st.a);if(!c)return'';const p=paid(c.id),rv=db.revenues.filter(r=>r.client===c.id);
 return`<div class="bar2"><h2>${E(c.name)}</h2><span>${chip(stat(c))}</span></div><button data-go="clients:" style="margin-bottom:10px">→ كل العملاء</button>
 <div class="card">${[['بداية التعامل',c.start||'—'],['نهاية التعامل',c.end||'مفتوح'],['قيمة التعاقد',N(c.total)],['إجمالي المدفوع',N(p)],['المتبقي عليه',N(Math.max(0,(+c.total||0)-p))],['ملاحظات',E(c.notes||'—')]].map(x=>`<div class="kv"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
-<div class="bar2"><h3>الدفعات</h3>${addBtn('revenues',JSON.stringify({client:c.id}))}</div>${table([['التاريخ',r=>r.date||''],['المبلغ',r=>N(r.amount)],['ملاحظات',r=>E(r.notes)]],rv,eAttr('revenues'))}
+<div class="bar2"><h3>الدفعات</h3>${addBtn('revenues',JSON.stringify({client:c.id}))}</div>${table([['التاريخ',r=>r.date||''],['المبلغ',r=>N(r.amount)],['ملاحظات',r=>E(r.notes)],act('revenues')],rv,eAttr('revenues'))}
 ${ed()?`<div class="row"><button data-edit="clients:${c.id}">تعديل بيانات العميل</button></div>`:''}`}
-return`<div class="bar2"><h2>العملاء</h2>${addBtn('clients')}</div>${table([['العميل',c=>`<b>${E(c.name)}</b>`],['بداية التعامل',c=>c.start||'—'],['نهاية التعامل',c=>c.end||'مفتوح'],['الحالة',c=>chip(stat(c))]],db.clients,c=>`data-go="clients:${c.id}"`)}`};
+return`<div class="bar2"><h2>العملاء</h2>${addBtn('clients')}</div>${table([['العميل',c=>`<b>${E(c.name)}</b>`],['بداية التعامل',c=>c.start||'—'],['نهاية التعامل',c=>c.end||'مفتوح'],['الحالة',c=>chip(stat(c))],act('clients')],db.clients,c=>`data-go="clients:${c.id}"`)}`};
 
-V.bookings=()=>`<div class="bar2"><h2>حجوزات العملاء الجدد</h2>${addBtn('bookings')}</div>${table([['الاسم',b=>`<b>${E(b.name)}</b>`],['الموبايل',b=>E(b.phone)],['الخدمة',b=>E(b.service)],['التاريخ',b=>b.date||''],['الحالة',b=>chip([b.status||'جديد',b.status==='تم التعاقد'?'ok':b.status==='ملغي'?'bad':'wa'])],['',b=>ed()&&b.status!=='تم التعاقد'?`<button class="add" data-conv="${b.id}">تحويل لعميل</button>`:'']],db.bookings,eAttr('bookings'))}`;
+V.bookings=()=>`<div class="bar2"><h2>حجوزات العملاء الجدد</h2>${addBtn('bookings')}</div>${table([['الاسم',b=>`<b>${E(b.name)}</b>`],['الموبايل',b=>E(b.phone)],['الخدمة',b=>E(b.service)],['التاريخ',b=>b.date||''],['الحالة',b=>chip([b.status||'جديد',b.status==='تم التعاقد'?'ok':b.status==='ملغي'?'bad':'wa'])],['',b=>ed()&&b.status!=='تم التعاقد'?`<button class="add" data-conv="${b.id}">تحويل لعميل</button>`:''],act('bookings')],db.bookings,eAttr('bookings'))}`;
 
-V.revenues=()=>`<div class="bar2"><h2>الإيرادات</h2>${addBtn('revenues')}</div>${table([['التاريخ',r=>r.date||''],['المبلغ',r=>N(r.amount)],['عن شركة',r=>E(cname(r.client))],['ملاحظات',r=>E(r.notes)]],db.revenues,eAttr('revenues'),`<td>الإجمالي</td><td colspan="3">${N(sum(db.revenues,'amount'))}</td>`)}`;
+V.revenues=()=>`<div class="bar2"><h2>الإيرادات</h2>${addBtn('revenues')}</div>${table([['التاريخ',r=>r.date||''],['المبلغ',r=>N(r.amount)],['عن شركة',r=>E(cname(r.client))],['ملاحظات',r=>E(r.notes)],act('revenues')],db.revenues,eAttr('revenues'),`<td>الإجمالي</td><td colspan="4">${N(sum(db.revenues,'amount'))}</td>`)}`;
 
 V.expenses=()=>{const a=st.a,rows=db.expenses.filter(e=>!a||e.cat===a);
-return`<div class="bar2"><h2>المصروفات</h2>${addBtn('expenses',JSON.stringify({cat:a||CATS[0]}))}</div><div class="tabs">${[['','الكل'],...CATS.map(c=>[c,c])].map(x=>`<button class="${(a||'')===x[0]?'on':''}" data-go="expenses:${x[0]}">${x[1]}</button>`).join('')}</div>${table([['التاريخ',r=>r.date||''],['البند',r=>E(r.item)],['المبلغ',r=>N(r.amount)],...(a?[]:[['القسم',r=>E(r.cat)]]),['ملاحظات',r=>E(r.notes)]],rows,eAttr('expenses'),`<td>الإجمالي</td><td colspan="4">${N(sum(rows,'amount'))}</td>`)}`};
+return`<div class="bar2"><h2>المصروفات</h2>${addBtn('expenses',JSON.stringify({cat:a||CATS[0]}))}</div><div class="tabs">${[['','الكل'],...CATS.map(c=>[c,c])].map(x=>`<button class="${(a||'')===x[0]?'on':''}" data-go="expenses:${x[0]}">${x[1]}</button>`).join('')}</div>${table([['التاريخ',r=>r.date||''],['البند',r=>E(r.item)],['المبلغ',r=>N(r.amount)],...(a?[]:[['القسم',r=>E(r.cat)]]),['ملاحظات',r=>E(r.notes)],act('expenses')],rows,eAttr('expenses'),`<td>الإجمالي</td><td colspan="6">${N(sum(rows,'amount'))}</td>`)}`};
 
-V.salaries=()=>{const t=T();return`<div class="bar2"><h2>المرتبات</h2>${addBtn('salaries')}</div><div class="grid" style="margin-bottom:10px"><div class="card"><small>تم صرفه</small><div class="v">${N(t.sp)}</div></div><div class="card"><small>لم يُصرف بعد</small><div class="v">${N(t.su)}</div></div></div>${table([['الاسم',s=>E(s.name)],['الصفة',s=>E(s.role)],['الشهر',s=>E(s.month)+' '+(s.year||'')],['المرتب',s=>N(s.amount)],['الحالة',s=>chip([s.paid||'لم يتم الصرف',s.paid==='تم الصرف'?'ok':'wa'])]],db.salaries,eAttr('salaries'))}`};
+V.salaries=()=>{const t=T();return`<div class="bar2"><h2>المرتبات</h2>${addBtn('salaries')}</div><div class="grid" style="margin-bottom:10px"><div class="card"><small>تم صرفه</small><div class="v">${N(t.sp)}</div></div><div class="card"><small>لم يُصرف بعد</small><div class="v">${N(t.su)}</div></div></div>${table([['الاسم',s=>E(s.name)],['الصفة',s=>E(s.role)],['الشهر',s=>E(s.month)+' '+(s.year||'')],['المرتب',s=>N(s.amount)],['الحالة',s=>chip([s.paid||'لم يتم الصرف',s.paid==='تم الصرف'?'ok':'wa'])],act('salaries')],db.salaries,eAttr('salaries'))}`};
 
 V.users=()=>`<div class="bar2"><h2>المستخدمين والصلاحيات</h2><button class="add" data-uadd>+ مستخدم</button></div>${table([['المستخدم',u=>`<b>${E(u.u)}</b>`],['الصلاحيات',u=>u.admin?'كل الصلاحيات':(u.pages.map(p=>PG[p]).join('، ')||'—')+(u.edit?' · تعديل':' · عرض فقط')]],db.users,u=>`data-uedit="${u.id}"`)}<p class="mu2">دوس على المستخدم لتعديل صلاحياته أو تغيير الباسورد.</p>`;
 
