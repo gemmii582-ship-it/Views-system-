@@ -49,7 +49,7 @@ input[type=checkbox]{width:auto;margin-left:6px}.cb{display:inline-block;margin:
 </style>
 </head>
 <body>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <div id="app"></div><div id="m"><div id="mc"></div></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -62,7 +62,7 @@ bookings:{t:'حجز',f:[{k:'name',l:'اسم العميل',r:1},{k:'phone',l:'ر�
 revenues:{t:'إيراد',f:[{k:'date',l:'التاريخ',t:'date',d:1},{k:'amount',l:'المبلغ',t:'number',r:1},{k:'client',l:'عن شركة (العميل)',t:'select',o:()=>[['','— بدون —'],...db.clients.map(c=>[c.id,c.name])]},{k:'notes',l:'ملاحظات',t:'textarea'}]},
 expenses:{t:'مصروف',f:[{k:'date',l:'التاريخ',t:'date',d:1},{k:'cat',l:'القسم',t:'select',o:CATS},{k:'item',l:'البند',r:1},{k:'amount',l:'المبلغ',t:'number',r:1},{k:'notes',l:'ملاحظات',t:'textarea'}]},
 salaries:{t:'مرتب',f:[{k:'name',l:'الاسم',r:1},{k:'role',l:'الصفة',t:'select',o:['مالك','موظف']},{k:'month',l:'عن شهر',t:'select',o:MON},{k:'year',l:'السنة',t:'number'},{k:'amount',l:'المرتب',t:'number',r:1},{k:'paid',l:'حالة الصرف',t:'select',o:['تم الصرف','لم يتم الصرف']},{k:'notes',l:'ملاحظات',t:'textarea'}]}};
-const SB_URL='PASTE_PROJECT_URL',SB_KEY='PASTE_ANON_KEY';
+const SB_URL='https://capqnpflvkpchpequiwq.supabase.co',SB_KEY='sb_publishable_JsOoarE0FGPwPEDQIgoxYA_854tSbKJ';
 const COL=['clients','bookings','revenues','expenses','salaries'];
 let db={users:[],clients:[],bookings:[],revenues:[],expenses:[],salaries:[]},me=null,st={p:'dash',a:null},sb=null;
 const ok=()=>!SB_URL.startsWith('PASTE');
