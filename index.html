@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Views">
+<meta name="theme-color" content="#4f46e5">
+<title>Views System</title>
+<style>
+:root{--bg:#f4f5fa;--c:#fff;--t:#1c1d2b;--m:#6b6f85;--p:#4f46e5;--b:#e3e5f0;--ok:#16a34a;--wa:#d97706;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1020;--c:#1a1b2e;--t:#eceefb;--m:#9a9fbd;--b:#2c2e48;--p:#7c74ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:var(--p);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header b{font-size:18px}header button{background:#ffffff30;color:#fff;border:0;border-radius:8px;padding:6px 12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--c);border-bottom:1px solid var(--b);position:sticky;top:48px;z-index:4}
+nav button{white-space:nowrap;border:1px solid var(--b);background:none;color:var(--t);border-radius:20px;padding:6px 14px}
+nav button.on{background:var(--p);color:#fff;border-color:var(--p)}
+main{padding:14px;max-width:960px;margin:auto}
+h2{margin:4px 0 12px;font-size:19px}h3{margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px}
+.card[data-go]{cursor:pointer}.card small{color:var(--m)}.card .v{font-size:21px;font-weight:700;margin-top:2px}
+.chip{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;color:#fff}
+.ok{background:var(--ok)}.wa{background:var(--wa)}.bad{background:var(--bad)}.mu{background:var(--m)}
+.tw{overflow-x:auto;background:var(--c);border:1px solid var(--b);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:460px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--b);white-space:nowrap}
+th{color:var(--m);font-weight:600;font-size:13px}tr[data-go],tr[data-edit]{cursor:pointer}
+tfoot td{font-weight:700}
+.bar{height:6px;background:var(--b);border-radius:4px;margin-top:6px}.bar i{display:block;height:100%;background:var(--p);border-radius:4px}
+button,input,select,textarea{font:inherit}
+button.pri,.add{background:var(--p);color:#fff;border:0;border-radius:10px;padding:8px 16px}
+button.dan{background:var(--bad);color:#fff;border:0;border-radius:10px;padding:8px 16px}
+.bar2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:1px solid var(--b);background:var(--c);color:var(--t);border-radius:10px;padding:6px 12px}.tabs .on{background:var(--p);color:#fff}
+#m{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}
+#m>div{background:var(--c);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+label{display:block;margin:8px 0;font-size:13px;color:var(--m)}
+input,select,textarea{width:100%;padding:9px;margin-top:3px;border:1px solid var(--b);border-radius:10px;background:var(--bg);color:var(--t)}
+input[type=checkbox]{width:auto;margin-left:6px}.cb{display:inline-block;margin:4px 10px 4px 0;color:var(--t)}
+.row{display:flex;gap:8px;margin-top:14px}.row button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--b);background:none;color:var(--t)}.row .pri,.row .dan{border:0;color:#fff}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b)}
+#login{max-width:340px;margin:12vh auto;padding:0 16px;text-align:center}#login .card{text-align:right}
+.err{color:var(--bad);min-height:20px;font-size:13px}.mu2{color:var(--m)}
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<div id="app"></div><div id="m"><div id="mc"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const PG={dash:'الماليه',clients:'العملاء',bookings:'حجوزات جديدة',revenues:'الإيرادات',expenses:'المصروفات',salaries:'المرتبات'};
+const CATS=['مصروفات إدارية وعمومية','مصروفات تسويقية','مصروفات أخرى'];
+const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const S={
+clients:{t:'عميل',f:[{k:'name',l:'اسم العميل',r:1},{k:'start',l:'بداية التعامل',t:'date',d:1},{k:'end',l:'نهاية التعامل',t:'date'},{k:'total',l:'قيمة التعاقد الكلية',t:'number'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+bookings:{t:'حجز',f:[{k:'name',l:'اسم العميل',r:1},{k:'phone',l:'رقم الموبايل',t:'tel'},{k:'service',l:'الخدمة المطلوبة'},{k:'date',l:'تاريخ الحجز/الاجتماع',t:'date',d:1},{k:'status',l:'الحالة',t:'select',o:['جديد','تم التواصل','تم التعاقد','ملغي']},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+revenues:{t:'إيراد',f:[{k:'date',l:'التاريخ',t:'date',d:1},{k:'amount',l:'المبلغ',t:'number',r:1},{k:'client',l:'عن شركة (العميل)',t:'select',o:()=>[['','— بدون —'],...db.clients.map(c=>[c.id,c.name])]},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+expenses:{t:'مصروف',f:[{k:'date',l:'التاريخ',t:'date',d:1},{k:'cat',l:'القسم',t:'select',o:CATS},{k:'item',l:'البند',r:1},{k:'amount',l:'المبلغ',t:'number',r:1},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+salaries:{t:'مرتب',f:[{k:'name',l:'الاسم',r:1},{k:'role',l:'الصفة',t:'select',o:['مالك','موظف']},{k:'month',l:'عن شهر',t:'select',o:MON},{k:'year',l:'السنة',t:'number'},{k:'amount',l:'المرتب',t:'number',r:1},{k:'paid',l:'حالة الصرف',t:'select',o:['تم الصرف','لم يتم الصرف']},{k:'notes',l:'ملاحظات',t:'textarea'}]}};
+const SB_URL='PASTE_PROJECT_URL',SB_KEY='PASTE_ANON_KEY';
+const COL=['clients','bookings','revenues','expenses','salaries'];
+let db={users:[],clients:[],bookings:[],revenues:[],expenses:[],salaries:[]},me=null,st={p:'dash',a:null},sb=null;
+const ok=()=>!SB_URL.startsWith('PASTE');
+const mail=u=>{u=u.trim().toLowerCase();return(/^[a-z0-9 ._-]+$/.test(u)?u.replace(/ +/g,'.'):'u'+[...new TextEncoder().encode(u)].map(b=>b.toString(16).padStart(2,'0')).join(''))+'@views.app'};
+const fail=e=>{if(e){alert('حصل خطأ: '+(e.message||e));return true}};
+async function load(){COL.forEach(k=>db[k]=[]);const{data,error}=await sb.from('records').select('id,kind,data').order('created_at');if(fail(error))return;data.forEach(r=>db[r.kind]&&db[r.kind].push({...r.data,id:r.id}));
+if(me.admin){const q=await sb.from('profiles').select('*').order('username');if(!q.error)db.users=q.data.map(p=>({id:p.id,u:p.username,admin:p.is_admin,pages:p.pages||[],edit:p.can_edit}))}}
+async function put(c,id,d){const body={...d};delete body.id;const{error}=id?await sb.from('records').update({data:body}).eq('id',id):await sb.from('records').insert({kind:c,data:body});return !fail(error)}
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=n=>(+n||0).toLocaleString('en-US'),sum=(a,f)=>a.reduce((s,x)=>s+(+x[f]||0),0),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const can=p=>me&&(me.admin||me.pages.includes(p)),ed=()=>me&&(me.admin||me.edit);
+const cname=id=>(db.clients.find(c=>c.id===id)||{}).name||'—',paid=id=>sum(db.revenues.filter(r=>r.client===id),'amount');
+const stat=c=>{const p=paid(c.id),t=+c.total||0;return t>0&&p>=t?['دفع بالكامل','ok']:p>0?['عليه '+N(t-p),'wa']:t>0?['لم يدفع','bad']:['بدون قيمة','mu']};
+const chip=s=>`<span class="chip ${s[1]}">${E(s[0])}</span>`;
+const T=()=>{const rev=sum(db.revenues,'amount'),exp=sum(db.expenses,'amount'),sp=sum(db.salaries.filter(s=>s.paid==='تم الصرف'),'amount'),su=sum(db.salaries.filter(s=>s.paid!=='تم الصرف'),'amount'),out=db.clients.reduce((s,c)=>s+Math.max(0,(+c.total||0)-paid(c.id)),0);return{rev,exp,sp,su,out,net:rev-exp-sp}};
+
+function go(p,a=null){if(!can(p))return;st={p,a};render();scrollTo(0,0)}
+function modal(h){$('#mc').innerHTML=h;$('#m').style.display='flex'}
+function close(){$('#m').style.display='none'}
+
+function table(cols,rows,attr,foot){return`<div class="tw"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr ${attr(r)}>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="mu2">لا توجد بيانات</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:''}</table></div>`}
+const eAttr=c=>r=>ed()?`data-edit="${c}:${r.id}"`:'';
+const addBtn=(c,pre='')=>ed()?`<button class="add" data-add="${c}" data-pre='${pre}'>+ إضافة ${S[c].t}</button>`:'';
+
+function form(c,id,pre={}){const s=S[c],r=id?db[c].find(x=>x.id===id):pre,today=new Date().toISOString().slice(0,10);
+let h=`<h3>${id?'تعديل':'إضافة'} ${s.t}</h3><form id="f">`;
+s.f.forEach(f=>{let v=r[f.k]??(f.d&&!id?today:''),o=typeof f.o==='function'?f.o():f.o;
+h+=`<label>${f.l}`+(f.t==='select'?`<select name="${f.k}">${o.map(x=>{x=[].concat(x);return`<option value="${E(x[0])}"${x[0]==v?' selected':''}>${E(x[x.length-1])}</option>`}).join('')}</select>`:f.t==='textarea'?`<textarea name="${f.k}" rows="2">${E(v)}</textarea>`:`<input name="${f.k}" type="${f.t||'text'}" value="${E(v)}"${f.r?' required':''}${f.t==='number'?' step="any" inputmode="decimal"':''}>`)+'</label>'});
+h+=`<div class="row"><button class="pri">حفظ</button>${id?`<button type="button" class="dan" data-del="${c}:${id}">حذف</button>`:''}<button type="button" data-x>إلغاء</button></div></form>`;
+modal(h);
+$('#f').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));s.f.forEach(f=>{if(f.t==='number')d[f.k]=+d[f.k]||0});const b=e.target.querySelector('.pri');b.disabled=true;if(await put(c,id,id?{...r,...d}:d)){close();await load();render()}else b.disabled=false}}
+
+function uform(id){const u=id?db.users.find(x=>x.id===id):{pages:[],edit:false};
+modal(`<h3>${id?'تعديل مستخدم':'مستخدم جديد'}</h3><form id="f"><label>اسم المستخدم<input name="u" value="${E(u.u||'')}" required ${id?'readonly':''}></label>
+<label>الباسورد (6 حروف على الأقل) ${id?'- سيبه فاضي لو مش عايز تغيّره':''}<input name="p" type="text" ${id?'':'required'} autocomplete="off"></label>
+${u.admin?'<p class="mu2">المدير: كل الصلاحيات دايمًا.</p>':`<div>الصفحات المسموحة:<br>${Object.entries(PG).map(([k,v])=>`<label class="cb"><input type="checkbox" name="pg" value="${k}" ${u.pages.includes(k)?'checked':''}>${v}</label>`).join('')}</div><label class="cb"><input type="checkbox" name="edit" ${u.edit?'checked':''}>يقدر يضيف ويعدّل ويحذف</label>`}
+<div class="row"><button class="pri">حفظ</button>${id&&!u.admin?`<button type="button" class="dan" data-del="users:${id}">حذف</button>`:''}<button type="button" data-x>إلغاء</button></div></form>`);
+$('#f').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),name=fd.get('u').trim(),pw=fd.get('p'),pages=u.admin?[]:fd.getAll('pg'),edit=u.admin?true:fd.has('edit'),btn=e.target.querySelector('.pri');
+if(pw&&pw.length<6)return alert('الباسورد لازم 6 حروف على الأقل');btn.disabled=true;
+if(!id){if(db.users.some(x=>x.u.toLowerCase()===name.toLowerCase())){btn.disabled=false;return alert('الاسم مستخدم قبل كده')}
+const tmp=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'tmp'}});
+const r=await tmp.auth.signUp({email:mail(name),password:pw});if(fail(r.error)||!r.data.user){btn.disabled=false;return}
+const q=await sb.from('profiles').insert({id:r.data.user.id,username:name,is_admin:false,pages,can_edit:edit});if(fail(q.error)){btn.disabled=false;return}}
+else{if(!u.admin){const q=await sb.from('profiles').update({pages,can_edit:edit}).eq('id',id);if(fail(q.error)){btn.disabled=false;return}}
+if(pw){const q=await sb.rpc('admin_set_password',{uid:id,pw});if(fail(q.error)){btn.disabled=false;return}}}
+close();await load();render()}}
+
+/* ---------- views ---------- */
+const V={};
+V.dash=()=>{const t=T();
+if(st.a==='profit')return`<h2>صافي الربح</h2><div class="card">${[['إجمالي الإيرادات',t.rev],['− إجمالي المصروفات',t.exp],['− المرتبات المصروفة',t.sp]].map(x=>`<div class="kv"><span>${x[0]}</span><b>${N(x[1])}</b></div>`).join('')}<div class="kv"><span>صافي الربح</span><b>${N(t.net)}</b></div><div class="kv"><span>هامش الربح</span><b>${t.rev?Math.round(t.net/t.rev*100)+'%':'—'}</b></div><div class="kv"><span>مرتبات لم تُصرف بعد</span><b>${N(t.su)}</b></div></div><p class="mu2">صافي الربح = الإيرادات − المصروفات − المرتبات (اللي حالتها «تم الصرف» فقط).</p>`;
+const cards=[['إجمالي الإيرادات',t.rev,'revenues'],['إجمالي المصروفات',t.exp,'expenses'],['المرتبات المصروفة',t.sp,'salaries'],['صافي الربح',t.net,'dash','profit'],['مستحقات عند العملاء',t.out,'clients']];
+const cats=CATS.map(c=>[c,sum(db.expenses.filter(e=>e.cat===c),'amount')]);
+return`<h2>لوحة المعلومات المالية</h2><div class="grid">${cards.map(c=>`<div class="card" data-go="${c[2]}:${c[3]||''}"><small>${c[0]}</small><div class="v">${N(c[1])}</div></div>`).join('')}</div>
+<h3>تفاصيل المصروفات</h3><div class="grid">${cats.map(c=>`<div class="card" data-go="expenses:${c[0]}"><small>${c[0]}</small><div class="v">${N(c[1])}</div><div class="bar"><i style="width:${t.exp?c[1]/t.exp*100:0}%"></i></div></div>`).join('')}</div>
+<h3>تحصيلات العملاء</h3>${table([['العميل',c=>E(c.name)],['التعاقد',c=>N(c.total)],['المدفوع',c=>N(paid(c.id))],['المتبقي',c=>N(Math.max(0,(+c.total||0)-paid(c.id)))],['الحالة',c=>chip(stat(c))]],db.clients,c=>`data-go="clients:${c.id}"`)}`};
+
+V.clients=()=>{
+if(st.a){const c=db.clients.find(x=>x.id===st.a);if(!c)return'';const p=paid(c.id),rv=db.revenues.filter(r=>r.client===c.id);
+return`<div class="bar2"><h2>${E(c.name)}</h2><span>${chip(stat(c))}</span></div><button data-go="clients:" style="margin-bottom:10px">→ كل العملاء</button>
+<div class="card">${[['بداية التعامل',c.start||'—'],['نهاية التعامل',c.end||'مفتوح'],['قيمة التعاقد',N(c.total)],['إجمالي المدفوع',N(p)],['المتبقي عليه',N(Math.max(0,(+c.total||0)-p))],['ملاحظات',E(c.notes||'—')]].map(x=>`<div class="kv"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+<div class="bar2"><h3>الدفعات</h3>${addBtn('revenues',JSON.stringify({client:c.id}))}</div>${table([['التاريخ',r=>r.date||''],['المبلغ',r=>N(r.amount)],['ملاحظات',r=>E(r.notes)]],rv,eAttr('revenues'))}
+${ed()?`<div class="row"><button data-edit="clients:${c.id}">تعديل بيانات العميل</button></div>`:''}`}
+return`<div class="bar2"><h2>العملاء</h2>${addBtn('clients')}</div>${table([['العميل',c=>`<b>${E(c.name)}</b>`],['بداية التعامل',c=>c.start||'—'],['نهاية التعامل',c=>c.end||'مفتوح'],['الحالة',c=>chip(stat(c))]],db.clients,c=>`data-go="clients:${c.id}"`)}`};
+
+V.bookings=()=>`<div class="bar2"><h2>حجوزات العملاء الجدد</h2>${addBtn('bookings')}</div>${table([['الاسم',b=>`<b>${E(b.name)}</b>`],['الموبايل',b=>E(b.phone)],['الخدمة',b=>E(b.service)],['التاريخ',b=>b.date||''],['الحالة',b=>chip([b.status||'جديد',b.status==='تم التعاقد'?'ok':b.status==='ملغي'?'bad':'wa'])],['',b=>ed()&&b.status!=='تم التعاقد'?`<button class="add" data-conv="${b.id}">تحويل لعميل</button>`:'']],db.bookings,eAttr('bookings'))}`;
+
+V.revenues=()=>`<div class="bar2"><h2>الإيرادات</h2>${addBtn('revenues')}</div>${table([['التاريخ',r=>r.date||''],['المبلغ',r=>N(r.amount)],['عن شركة',r=>E(cname(r.client))],['ملاحظات',r=>E(r.notes)]],db.revenues,eAttr('revenues'),`<td>الإجمالي</td><td colspan="3">${N(sum(db.revenues,'amount'))}</td>`)}`;
+
+V.expenses=()=>{const a=st.a,rows=db.expenses.filter(e=>!a||e.cat===a);
+return`<div class="bar2"><h2>المصروفات</h2>${addBtn('expenses',JSON.stringify({cat:a||CATS[0]}))}</div><div class="tabs">${[['','الكل'],...CATS.map(c=>[c,c])].map(x=>`<button class="${(a||'')===x[0]?'on':''}" data-go="expenses:${x[0]}">${x[1]}</button>`).join('')}</div>${table([['التاريخ',r=>r.date||''],['البند',r=>E(r.item)],['المبلغ',r=>N(r.amount)],...(a?[]:[['القسم',r=>E(r.cat)]]),['ملاحظات',r=>E(r.notes)]],rows,eAttr('expenses'),`<td>الإجمالي</td><td colspan="4">${N(sum(rows,'amount'))}</td>`)}`};
+
+V.salaries=()=>{const t=T();return`<div class="bar2"><h2>المرتبات</h2>${addBtn('salaries')}</div><div class="grid" style="margin-bottom:10px"><div class="card"><small>تم صرفه</small><div class="v">${N(t.sp)}</div></div><div class="card"><small>لم يُصرف بعد</small><div class="v">${N(t.su)}</div></div></div>${table([['الاسم',s=>E(s.name)],['الصفة',s=>E(s.role)],['الشهر',s=>E(s.month)+' '+(s.year||'')],['المرتب',s=>N(s.amount)],['الحالة',s=>chip([s.paid||'لم يتم الصرف',s.paid==='تم الصرف'?'ok':'wa'])]],db.salaries,eAttr('salaries'))}`};
+
+V.users=()=>`<div class="bar2"><h2>المستخدمين والصلاحيات</h2><button class="add" data-uadd>+ مستخدم</button></div>${table([['المستخدم',u=>`<b>${E(u.u)}</b>`],['الصلاحيات',u=>u.admin?'كل الصلاحيات':(u.pages.map(p=>PG[p]).join('، ')||'—')+(u.edit?' · تعديل':' · عرض فقط')]],db.users,u=>`data-uedit="${u.id}"`)}<p class="mu2">دوس على المستخدم لتعديل صلاحياته أو تغيير الباسورد.</p>`;
+
+/* ---------- shell ---------- */
+async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return render();
+const{data:p,error}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+if(error||!p){await sb.auth.signOut();me=null;render();$('#le').textContent='الحساب ده مش مفعّل، كلّم المدير';return}
+me={id:p.id,u:p.username,admin:p.is_admin,pages:p.pages||[],edit:p.can_edit};await load();st={p:Object.keys(PG).find(can)||'dash',a:null};render()}
+function render(){const app=$('#app');
+if(!me){app.innerHTML=`<div id="login"><h1>Views</h1><div class="card"><label>اسم المستخدم<input id="lu" autocomplete="username" autocapitalize="off"></label><label>الباسورد<input id="lp" type="password" autocomplete="current-password"></label><div class="err" id="le">${ok()?'':'لازم تضبط رابط ومفتاح Supabase في الملف'}</div><button class="pri" id="lb" style="width:100%">دخول</button></div></div>`;
+const go1=async()=>{if(!ok())return;$('#le').textContent='جاري الدخول...';const{error}=await sb.auth.signInWithPassword({email:mail($('#lu').value),password:$('#lp').value});if(error)return $('#le').textContent='بيانات الدخول غير صحيحة';await boot()};
+$('#lb').onclick=go1;$('#lp').onkeydown=e=>e.key==='Enter'&&go1();return}
+const tabs=[...Object.keys(PG).filter(can),...(me.admin?['users']:[])];
+if(!tabs.includes(st.p))st={p:tabs[0],a:null};
+app.innerHTML=`<header><b>Views</b><span>${E(me.u)} <button id="rf">↻</button> <button id="pw">باسورد</button> <button id="lo">خروج</button></span></header><nav>${tabs.map(p=>`<button class="${st.p===p?'on':''}" data-go="${p}:">${p==='users'?'المستخدمين':PG[p]}</button>`).join('')}</nav><main>${tabs.length?V[st.p]():'<p>لا توجد صفحات مسموحة لهذا المستخدم.</p>'}</main>`;
+$('#lo').onclick=async()=>{await sb.auth.signOut();me=null;render()};
+$('#rf').onclick=async()=>{await load();render()};
+$('#pw').onclick=async()=>{const p=prompt('اكتب الباسورد الجديد (6 حروف على الأقل)');if(!p)return;if(p.length<6)return alert('قصير');const{error}=await sb.auth.updateUser({password:p});if(!fail(error))alert('تم تغيير الباسورد')}}
+
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],[data-add],[data-edit],[data-del],[data-x],[data-conv],[data-uadd],[data-uedit]');
+if(!t)return;const d=t.dataset;
+if('x'in d)return close();
+if('uadd'in d)return uform();
+if('uedit'in d)return uform(d.uedit);
+if(d.go!=null){const[p,...a]=d.go.split(':');return go(p,a.join(':')||null)}
+if(d.add)return form(d.add,null,JSON.parse(t.dataset.pre||'{}'));
+if(d.edit&&!e.target.closest('[data-go]:not(tr)')){const[c,id]=d.edit.split(':');return form(c,id)}
+if(d.del){if(!confirm('متأكد من الحذف؟'))return;const[c,id]=d.del.split(':');
+if(c==='users'){if(fail((await sb.rpc('admin_delete_user',{uid:id})).error))return}
+else{if(c==='clients')for(const r of db.revenues.filter(r=>r.client===id))await put('revenues',r.id,{...r,client:''});if(fail((await sb.from('records').delete().eq('id',id)).error))return;if(c==='clients')st.a=null}
+close();await load();return render()}
+if(d.conv){e.stopPropagation();const b=db.bookings.find(x=>x.id===d.conv);if(!b||!confirm('تحويل «'+b.name+'» لعميل؟'))return;
+if(await put('clients',null,{name:b.name,start:new Date().toISOString().slice(0,10),end:'',total:0,notes:'من حجز: '+(b.service||'')})&&await put('bookings',b.id,{...b,status:'تم التعاقد'})){await load();render()}}
+});
+$('#m').addEventListener('click',e=>{if(e.target.id==='m')close()});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&me){await load();if($('#m').style.display!=='flex')render()}});
+$('#app').innerHTML='<p style="text-align:center;margin-top:30vh">جاري التحميل...</p>';
+if(ok()&&window.supabase){sb=supabase.createClient(SB_URL,SB_KEY);boot()}else render();
+</script>
+</body>
+</html>
